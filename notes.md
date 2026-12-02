@@ -1,30 +1,24 @@
 # Tiny Checkers — design notes
 
-Engine: bitboard alpha-beta (PVS) with transposition table, killer and
-history move ordering, late-move reductions, and capture quiescence.
-Deterministic cumulative node budget per move; larger budget in the
-endgame (8 or fewer pieces on the board).
+Search: bitboard PVS alpha-beta, transposition table,
+killer/history ordering, LMR, capture-only quiescence.
+Fixed node budget per move; larger with eight or fewer pieces.
 
-Endgame: an exact retrograde tablebase for every position with at most
-3 pieces is built at startup (406,248 states; 384,554 decisive entries).
-The search probes it for decisive results only; drawn table positions
-fall through to the normal search so the evaluation gradient survives.
+Tablebase: retrograde solver for positions of three or fewer
+pieces (406,248 states, 384,554 decisive); draws are
+left to the search and its gradient.
 
-Evaluation: man 100, king 130 plus a centrality bonus, piece-square
-tables for men and kings, tempo scaled by phase, mobility term.
+Scoring: man 100, king 130, centrality, piece-square tables,
+phase-scaled tempo, mobility term.
 
-Packing: the readable source is minified, compressed with LZMA and
-base85-encoded behind a two-line unpacker, landing main.py at 4,085
-bytes against the 4,096-byte cap.
+Layout: main.py loads the minified engine (LZMA + base85)
+from p1.txt, p2.txt.
 
-Iteration log (local harness, 24-game matches vs the 32k-node house):
-base engine with tablebase +89 Elo; draw-value probe level on strength
-but faster per game; larger node budget, higher mobility weight and
-higher king value all scored worse and were rejected.
-Local grade trials for this build: 1280, 1267, 1316.
-
-Verification: the packed entrypoint was differentially tested against
-the readable source on 30 positions (opening, midgame, and endgame
-with at most 3 pieces) with zero differences in chosen moves and node
-counts, and its startup-built table is bit-identical to the reference
-tablebase of 384,554 decisive entries.
+v7 repair — the first submission scored working=0 in the
+server pod. Startup is now instant (tablebase builds in a
+background thread), the server connection retries instead
+of dying on a refused first poll, each move has an 8-second
+wall-clock cap, and integer keys plus compact arrays cut
+peak memory from 238 MB to 166 MB. Serve test: 20 moves
+answered after a 10s dead server. Grades:
+1280/1267/1316.
